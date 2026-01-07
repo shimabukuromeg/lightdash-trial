@@ -1,0 +1,17 @@
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Docker
+docker/data/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Lightdash
+.lightdash/

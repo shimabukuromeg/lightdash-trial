@@ -1,0 +1,114 @@
+version: 2
+
+models:
+  - name: customers
+    description: "顧客マスタ：1顧客1レコード"
+    columns:
+      - name: customer_id
+        description: "顧客ID（主キー）"
+        tests:
+          - unique
+          - not_null
+        meta:
+          metrics:
+            customer_count:
+              type: count_distinct
+              label: "顧客数"
+
+      - name: first_name
+        description: "顧客の名前"
+
+      - name: last_name
+        description: "顧客の姓"
+
+      - name: first_order
+        description: "初回注文日"
+
+      - name: most_recent_order
+        description: "最終注文日"
+
+      - name: number_of_orders
+        description: "累計注文回数"
+        meta:
+          metrics:
+            total_orders:
+              type: sum
+              label: "注文数合計"
+            avg_orders_per_customer:
+              type: average
+              label: "平均注文回数"
+
+      - name: total_order_amount
+        description: "累計注文金額"
+        meta:
+          metrics:
+            total_revenue:
+              type: sum
+              label: "売上合計"
+            avg_customer_value:
+              type: average
+              label: "平均顧客単価"
+
+  - name: orders
+    description: "注文データ"
+    columns:
+      - name: order_id
+        description: "注文ID（主キー）"
+        tests:
+          - unique
+          - not_null
+        meta:
+          metrics:
+            order_count:
+              type: count
+              label: "注文件数"
+
+      - name: customer_id
+        description: "顧客ID（外部キー）"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('customers')
+              field: customer_id
+
+      - name: order_date
+        description: "注文日"
+
+      - name: status
+        description: '{{ doc("orders_status") }}'
+        tests:
+          - accepted_values:
+              values: ['placed', 'shipped', 'completed', 'return_pending', 'returned']
+
+      - name: amount
+        description: "注文金額"
+        tests:
+          - not_null
+        meta:
+          metrics:
+            total_amount:
+              type: sum
+              label: "売上合計"
+            avg_order_amount:
+              type: average
+              label: "平均注文金額"
+
+      - name: credit_card_amount
+        description: "クレジットカード支払い額"
+        tests:
+          - not_null
+
+      - name: coupon_amount
+        description: "クーポン利用額"
+        tests:
+          - not_null
+
+      - name: bank_transfer_amount
+        description: "銀行振込額"
+        tests:
+          - not_null
+
+      - name: gift_card_amount
+        description: "ギフトカード利用額"
+        tests:
+          - not_null
