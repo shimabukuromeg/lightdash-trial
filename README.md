@@ -296,13 +296,37 @@ models:
 
 ### メトリクスのtype一覧
 
+#### Aggregate Metrics（集計メトリクス）
+
 | type | 説明 | 例 |
 |------|------|-----|
 | `count` | 行数カウント | 注文件数 |
 | `count_distinct` | ユニーク値カウント | 顧客数 |
 | `sum` | 合計 | 売上合計 |
 | `average` | 平均 | 平均注文金額 |
-| `min` / `max` | 最小/最大 | 最安値/最高値 |
+| `min` | 最小値 | 最安値 |
+| `max` | 最大値 | 最高値 |
+| `median` | 中央値（50パーセンタイル） | 注文金額の中央値 |
+| `percentile` | 任意のパーセンタイル | 90パーセンタイル値 |
+
+#### Non-Aggregate Metrics（非集計メトリクス）
+
+| type | 説明 | 例 |
+|------|------|-----|
+| `number` | 数値を返す計算（他のメトリクスを参照） | 利益率（売上 - コスト） |
+| `string` | 文字列を返すメトリクス | ステータスラベル |
+| `date` | 日付を返すメトリクス | 最終注文日 |
+| `boolean` | 真偽値を返すメトリクス | 目標達成フラグ |
+
+#### Post-Calculation Metrics（後処理メトリクス）※実験的機能
+
+| type | 説明 | 例 |
+|------|------|-----|
+| `percent_of_previous` | 前行との比較（%） | 前月比 |
+| `percent_of_total` | 全体に対する割合（%） | 構成比 |
+| `running_total` | 累計 | 累計売上 |
+
+> **参考**: [Lightdash Metrics Reference](https://docs.lightdash.com/references/metrics)
 
 ---
 
@@ -513,6 +537,10 @@ Lightdash はクエリを**直接 DB に投げる**ため、DB の性能がそ�
             └── models/marts/daily_sales_summary.sql
 ```
 
+> **根拠**: [Connect your project - Timeout in seconds](https://docs.lightdash.com/get-started/setup-lightdash/connect-project)
+> - "BigQuery supports query timeouts. By default, the timeout is set to 300 seconds."
+> - "If a query run by Lightdash takes longer than this timeout to complete, then BigQuery may cancel the query"
+
 ### Q. Looker との違いは？
 
 | 項目 | Lightdash | Looker |
@@ -524,6 +552,9 @@ Lightdash はクエリを**直接 DB に投げる**ため、DB の性能がそ�
 | 機能の豊富さ | シンプル | 非常に豊富 |
 
 **結論:** 小〜中規模で dbt を使っているなら Lightdash、大規模で複雑な要件なら Looker
+
+> **根拠**: [Lightdash Pricing](https://www.lightdash.com/pricing)
+> - Self-hosted: 無料（MIT License）、Cloud Starter: $800/月、Cloud Pro: $2,400/月
 
 ### Q. メトリクスを変更したら何が必要？
 
@@ -538,20 +569,34 @@ make deploy
 ### Q. ダッシュボードの自動更新はできる？
 
 - **データの自動更新**: dbt を定期実行すれば OK（Lightdash は常に最新データを参照）
-- **ダッシュボードの自動リフレッシュ**: Scheduler 機能で定期実行可能（メール送信も可）
+- **ダッシュボードの自動リフレッシュ**: Scheduler 機能で定期実行可能（メール・Slack送信も可）
+
+> **根拠**: [Scheduled deliveries](https://docs.lightdash.com/guides/how-to-create-scheduled-deliveries)
+> - "You can create or select an existing saved chart or dashboard, add a scheduled delivery to it, and tell Lightdash when you'd like the send out your update."
+> - "You can choose if you want to send your scheduled delivery to Slack, email, or both."
 
 ### Q. 複数の dbt プロジェクトを接続できる？
 
 できます。Lightdash の「Project」を複数作成し、それぞれ別の dbt プロジェクトを接続できます。
+
+> **根拠**: [Projects API](https://docs.lightdash.com/api-reference/projects/get-apiv1projects)
+> - 各プロジェクトは固有の `projectUuid` を持ち、それぞれ独立した dbt 接続設定（`dbtConnection`）とウェアハウス接続設定（`warehouseConnection`）を持つ
 
 ### Q. セキュリティは大丈夫？
 
 | 項目 | 対応 |
 |------|------|
 | 認証 | Email/Password, Google OAuth, SAML (Enterprise) |
-| 権限 | Admin / Editor / Viewer ロール |
+| 権限 | member / viewer / interactive_viewer / editor / developer / admin ロール |
+| カスタムロール | 独自の権限セットを定義可能 |
 | Row-level security | dbt の `meta` で設定可能 |
 | セルフホスト | データを外部に出さずに運用可能 |
+
+> **根拠**: [SCIM Integration](https://docs.lightdash.com/references/scim-integration)
+> - "The following roles are supported: `member`, `viewer`, `interactive_viewer`, `editor`, `developer`, `admin`."
+>
+> **根拠**: [Custom Roles](https://docs.lightdash.com/references/custom-roles)
+> - "Click Create New Role... Enter a Role Name (e.g., 'Marketing Analyst', 'Finance Viewer')"
 
 ### Q. BigQuery がバックエンドの場合、料金に影響する？
 
@@ -583,12 +628,23 @@ Lightdash 自体にはスキャン量の事前制限機能がないため、**Bi
 
 **BigQuery での上限設定例:**
 
-```sql
--- クエリごとに 10GB までに制限（超えるとエラー）
--- dbt の profiles.yml で設定可能
-bigquery:
-  maximum_bytes_billed: 10000000000  # 10GB
+```yaml
+# dbt の profiles.yml で設定
+my-profile:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: abc-123
+      dataset: my_dataset
+      # クエリごとに 1GB までに制限（超えるとエラー）
+      maximum_bytes_billed: 1000000000
 ```
+
+> **根拠**: [dbt BigQuery Setup - Maximum bytes billed](https://docs.getdbt.com/docs/core/connect-data-platform/bigquery-setup)
+> - "When a `maximum_bytes_billed` value is configured for a BigQuery profile, queries executed by dbt will fail if they exceed the configured maximum bytes threshold."
+> - "If a query would bill more than a gigabyte of data, then BigQuery will reject the query"
 
 **GCP コンソールでの設定:**
 1. BigQuery → 「管理リソース」
@@ -605,45 +661,77 @@ bigquery:
 
 ### Q. ダッシュボードはコード管理できる？
 
-**現時点では難しいです。**
+**はい、「Dashboards as Code」機能でコード管理が可能です。**
 
 | 対象 | コード管理 | 説明 |
 |------|:----------:|------|
 | メトリクス定義 | ✅ | `schema.yml` で Git 管理可能 |
 | モデル/SQL | ✅ | dbt の `.sql` ファイルで Git 管理 |
-| ダッシュボード | ❌ | Lightdash の DB に保存（UI で作成） |
-| チャート | ❌ | 同上 |
+| ダッシュボード | ✅ | YAML ファイルで定義・Git 管理可能 |
+| チャート | ✅ | YAML ファイルで定義・Git 管理可能 |
 
-**代替手段:**
+**Dashboards as Code の使い方:**
 
-| 方法 | 説明 |
-|------|------|
-| API でバックアップ | `GET /api/v1/org/dashboards` で JSON 取得可能 |
-| DB バックアップ | Lightdash の PostgreSQL を定期バックアップ |
+```yaml
+# dashboards/my-cool-dashboard.yml
+name: My cool dashboard
+description: Shows a few of our KPIs
+slug: my-cool-dashboard
+spaceSlug: my-space
+version: 1
+tiles:
+  - x: 0
+    y: 0
+    h: 6
+    w: 18
+    type: saved_chart
+    properties:
+      chartSlug: customer-counts
+filters:
+  dimensions:
+    - target:
+        fieldId: orders_date_day
+      operator: inThePast
+      values:
+        - 30
+      settings:
+        unitOfTime: days
+```
+
+**API での操作:**
 
 ```bash
-# ダッシュボード一覧を取得（バックアップ用）
+# ダッシュボードをコードとして取得
 curl -H "Authorization: ApiKey YOUR_API_KEY" \
-  http://localhost:8080/api/v1/org/dashboards
+  http://localhost:8080/api/v1/projects/{projectUuid}/dashboards/code
+
+# ダッシュボードをコードからアップサート（作成/更新）
+curl -X POST -H "Authorization: ApiKey YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @dashboard.json \
+  http://localhost:8080/api/v1/projects/{projectUuid}/dashboards/{slug}/code
 ```
 
-**現実的な運用:**
+**VSCode でのスキーマ検証:**
 
-```
-┌─────────────────────────────────────────┐
-│  Git 管理（コードで定義）                │
-│  ├── dbt モデル（*.sql）                │
-│  ├── メトリクス定義（schema.yml）        │
-│  └── CI/CD で lightdash deploy          │
-├─────────────────────────────────────────┤
-│  Lightdash 管理（UI で作成）             │
-│  ├── ダッシュボード                      │
-│  ├── チャート                           │
-│  └── ※ 定期的に API でバックアップ推奨  │
-└─────────────────────────────────────────┘
+```json
+// .vscode/settings.json
+{
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/lightdash/lightdash/refs/heads/main/packages/common/src/schemas/json/dashboard-as-code-1.0.json": [
+      "dashboards/*.yml"
+    ],
+    "https://raw.githubusercontent.com/lightdash/lightdash/refs/heads/main/packages/common/src/schemas/json/chart-as-code-1.0.json": [
+      "charts/*.yml"
+    ]
+  }
+}
 ```
 
-**結論:** ダッシュボード自体のコード管理は現状できないが、土台となるメトリクス定義は Git 管理できるので「定義の一貫性」は担保できる。
+> **根拠**: [Dashboards as Code](https://docs.lightdash.com/references/dashboards-as-code)
+> - ダッシュボードを YAML 形式で定義し、Git でバージョン管理可能
+> - `GET /api/v1/projects/{projectUuid}/dashboards/code` でダッシュボードをコードとして取得
+> - `POST /api/v1/projects/{projectUuid}/dashboards/{slug}/code` でコードからダッシュボードを作成/更新
 
 ---
 
