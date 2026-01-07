@@ -855,6 +855,9 @@ Exploreで取得したデータをグラフ化します。
    - 🥧 円グラフ（Pie chart）
    - など
 
+<img width="1309" height="678" alt="image" src="https://github.com/user-attachments/assets/9a29e1fc-5827-4d25-8bda-ba2b0480094c" />
+
+
 #### 2-3. グラフをカスタマイズする
 
 1. グラフ右上の「**Configure**」をクリック
@@ -894,6 +897,9 @@ Exploreで取得したデータをグラフ化します。
 3. 「**Run query**」→「**Chart**」タブ
 4. 折れ線グラフに変更
 5. 「**Save chart**」→ 名前: `月別売上推移`
+
+<img width="1307" height="684" alt="image" src="https://github.com/user-attachments/assets/d68dcfcc-bd9b-47f5-b933-43e8d012a20f" />
+
 
 #### 3-2. ダッシュボードを作成する
 
@@ -944,6 +950,9 @@ Exploreで取得したデータをグラフ化します。
 
 1. 右上の「**Save**」ボタンをクリック
 2. ダッシュボードが保存される
+
+<img width="1303" height="680" alt="image" src="https://github.com/user-attachments/assets/f534f471-24b5-493f-a0be-b47d3f83220f" />
+
 
 ---
 
@@ -1032,3 +1041,4 @@ jobs:
 - [Lightdash Pricing](https://www.lightdash.com/pricing)
 - [dbt jaffle_shop](https://github.com/dbt-labs/jaffle_shop)
 - [dbt ドキュメント](https://docs.getdbt.com/)
+
